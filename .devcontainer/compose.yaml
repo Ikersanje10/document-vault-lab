@@ -1,0 +1,39 @@
+services:
+  backend:
+    image: eclipse-temurin:25-jdk
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    volumes:
+      - ../document-vault-lab:/app
+    command: sleep infinity
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # nombre que apunta a tu máquina
+    environment:
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal   # dónde conectarse
+
+  postgresql:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo
+      POSTGRES_DB: document_vault
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}",
+        ]
+      interval: 7s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+volumes:
+  postgres_data:
+
