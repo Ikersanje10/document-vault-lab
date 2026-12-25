@@ -14,11 +14,12 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.example.document_vault_lab.application.DocumentService;
 import com.example.document_vault_lab.infraestructure.security.SecurityConfig;
 import com.example.document_vault_lab.interfaces.rest.DocumentController;
 
 @WebMvcTest(DocumentController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, DocumentService.class})
 public class DocumentControllerTest {
 
     @Autowired
