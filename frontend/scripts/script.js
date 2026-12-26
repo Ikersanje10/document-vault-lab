@@ -8,6 +8,8 @@ const emptyDocuments = document.getElementById("empty-documents");
 const api = "http://localhost:8080";
 let csrfToken = null;
 let csrfRequest = null;
+let accessToken = null;
+let refreshRequest = null;
 
 async function loadCsrfToken() {
     const response = await fetch(`${api}/csrf`, {
@@ -35,6 +37,45 @@ async function csrfHeaders() {
     return { [csrfToken.headerName]: csrfToken.token };
 }
 
+async function postWithCsrf(path) {
+    let response = await fetch(`${api}${path}`, {
+        method: "POST",
+        credentials: "include",
+        headers: await csrfHeaders()
+    });
+    if (response.status === 403) {
+        csrfToken = null;
+        response = await fetch(`${api}${path}`, {
+            method: "POST",
+            credentials: "include",
+            headers: await csrfHeaders()
+        });
+    }
+    return response;
+}
+
+async function refreshAccessToken() {
+    if (!refreshRequest) {
+        refreshRequest = (async () => {
+            const response = await postWithCsrf("/auth/refresh");
+            if (response.status === 401) {
+                accessToken = null;
+                return false;
+            }
+            if (!response.ok) throw new Error("No se pudo renovar la sesión.");
+            const token = await response.text();
+            if (!token) throw new Error("La respuesta no contiene un token de acceso.");
+            accessToken = token;
+            return true;
+        })();
+    }
+    try {
+        return await refreshRequest;
+    } finally {
+        refreshRequest = null;
+    }
+}
+
 function showLogin() {
     loginContainer.hidden = false;
     documentsContainer.hidden = true;
@@ -42,14 +83,26 @@ function showLogin() {
 }
 
 async function loadDocuments() {
-    const response = await fetch(`${api}/documents`, {
+    const requestDocuments = (token) => fetch(`${api}/documents`, {
         cache: "no-store",
-        credentials: "include"
+        headers: { "Authorization": `Bearer ${token}` }
     });
-    if (response.status === 401 || response.status === 403) {
+
+    const currentToken = accessToken;
+    let response = await requestDocuments(currentToken);
+    if (response.status === 401) {
+        if (accessToken === currentToken && !await refreshAccessToken()) {
+            showLogin();
+            return false;
+        }
+        response = await requestDocuments(accessToken);
+    }
+    if (response.status === 401) {
+        accessToken = null;
         showLogin();
         return false;
     }
+    if (response.status === 403) throw new Error("No tienes permiso para consultar los documentos.");
     if (!response.ok) throw new Error("No se pudieron cargar los documentos.");
 
     const documents = await response.json();
@@ -82,6 +135,9 @@ loginForm.addEventListener("submit", async (event) => {
         });
         if (response.status === 401) throw new Error("Usuario o contraseña incorrectos.");
         if (!response.ok) throw new Error("No se pudo iniciar sesión.");
+        const token = await response.text();
+        if (!token) throw new Error("La respuesta no contiene un token de acceso.");
+        accessToken = token;
         loginForm.reset();
         csrfToken = null;
         await csrfHeaders();
@@ -97,14 +153,9 @@ logoutButton.addEventListener("click", async () => {
     message.textContent = "";
     logoutButton.disabled = true;
     try {
-        const response = await fetch(`${api}/logout`, {
-            method: "POST",
-            credentials: "include",
-            headers: await csrfHeaders()
-        });
-        if (!response.ok && !(response.redirected && new URL(response.url).pathname === "/login")) {
-            throw new Error("No se pudo cerrar la sesión.");
-        }
+        const response = await postWithCsrf("/auth/logout");
+        if (!response.ok) throw new Error("No se pudo cerrar la sesión.");
+        accessToken = null;
         csrfToken = null;
         showLogin();
         await csrfHeaders();
@@ -117,7 +168,9 @@ logoutButton.addEventListener("click", async () => {
 
 async function initialize() {
     await csrfHeaders();
-    await loadDocuments();
+    if (await refreshAccessToken() && !await loadDocuments()) {
+        message.textContent = "La sesión ha caducado. Inicia sesión de nuevo.";
+    }
 }
 
 initialize().catch((error) => {
