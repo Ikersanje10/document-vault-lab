@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bóveda de documentos</title>
+    <link rel="stylesheet" href="styles/style.css">
+    <script src="scripts/script.js" defer></script>
+</head>
+<body>
+    <main>
+        <h1>Bóveda de documentos</h1>
+        <p id="message" role="status" aria-live="polite"></p>
+
+        <section id="login-container">
+            <h2>Iniciar sesión</h2>
+            <form id="login-form">
+                <label for="username">Usuario</label>
+                <input type="text" name="username" id="username" autocomplete="username" required>
+                <label for="password">Contraseña</label>
+                <input type="password" name="password" id="password" autocomplete="current-password" required>
+                <button type="submit">Entrar</button>
+            </form>
+        </section>
+
+        <section id="documents-container" hidden>
+            <div class="heading">
+                <h2>Mis documentos</h2>
+                <button id="logout" type="button">Cerrar sesión</button>
+            </div>
+            <p id="empty-documents" hidden>No tienes documentos.</p>
+            <ul id="documents"></ul>
+        </section>
+    </main>
+</body>
+</html>
