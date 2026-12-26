@@ -1,8 +1,6 @@
 package com.example.document_vault_lab.interfaces.rest;
 
-import java.time.Duration;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -24,6 +22,7 @@ import com.example.document_vault_lab.application.security.AuthService;
 import com.example.document_vault_lab.application.security.TokenRefreshService;
 import com.example.document_vault_lab.domain.AuthResponse;
 import com.example.document_vault_lab.domain.UserRequest;
+import com.example.document_vault_lab.infraestructure.security.RefreshTokenCookie;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -74,16 +73,8 @@ public class UserController {
     }
 
     private ResponseEntity<String> tokenResponse(AuthResponse tokens) {
-        ResponseCookie cookie = ResponseCookie.from("refresh_token", tokens.refresh_token())
-                .httpOnly(true)
-                .secure(false)
-                .sameSite("Lax")
-                .path("/auth")
-                .maxAge(Duration.ofDays(7))
-                .build();
-
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .header(HttpHeaders.SET_COOKIE, RefreshTokenCookie.create(tokens.refresh_token()).toString())
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .header(HttpHeaders.PRAGMA, "no-cache")
                 .body(tokens.token());

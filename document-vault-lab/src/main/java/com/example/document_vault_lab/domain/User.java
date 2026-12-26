@@ -1,5 +1,6 @@
 package com.example.document_vault_lab.domain;
 
+import jakarta.annotation.Nullable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -17,12 +18,18 @@ public class User {
     private Long id;
     private String username;
 
+    @Nullable
     private String password;
 
     @Enumerated(EnumType.STRING)
     private Role role;
 
     public User() {
+    }
+
+    public User(String username, Role role) {
+        this.username = username;
+        this.role = role;
     }
 
     public User(Long id, String username, String password, Role role) {

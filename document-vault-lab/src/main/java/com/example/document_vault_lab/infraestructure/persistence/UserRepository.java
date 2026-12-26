@@ -11,4 +11,5 @@ import com.example.document_vault_lab.domain.User;
 public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByUsername(String username);
+    boolean existsByUsername(String username);
 }

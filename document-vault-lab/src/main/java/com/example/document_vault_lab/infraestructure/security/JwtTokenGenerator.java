@@ -27,6 +27,7 @@ public class JwtTokenGenerator implements TokenGenerator {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("document-vault-lab")
+                .audience(List.of("document-vault-lab"))
                 .subject(username)
                 .issuedAt(now)
                 .expiresAt(now.plus(1, ChronoUnit.MINUTES))

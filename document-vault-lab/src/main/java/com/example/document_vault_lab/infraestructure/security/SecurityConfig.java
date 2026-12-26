@@ -16,8 +16,13 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -48,7 +53,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository repository,
-            JwtAuthenticationConverter jwtAuthenticationConverter) {
+            JwtAuthenticationConverter jwtAuthenticationConverter, GoogleSuccessHandler googleSuccessHandler) {
         return http
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.csrfTokenRepository(repository))
@@ -59,6 +64,7 @@ public class SecurityConfig {
                 // .addFilterBefore(new SecurityFilter(), AuthorizationFilter.class)
                 .oauth2ResourceServer(o -> o.jwt(jwt -> jwt
                         .jwtAuthenticationConverter(jwtAuthenticationConverter)))
+                .oauth2Login(oauth2 -> oauth2.successHandler(googleSuccessHandler))
                 .logout(logout -> logout.disable())
                 .build();
     }
@@ -90,7 +96,15 @@ public class SecurityConfig {
     @Bean
     JwtDecoder jwtDecoder(@Value("${jwt.public-key}") RSAPublicKey publicKey) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(publicKey).build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(new JwtTimestampValidator(Duration.ZERO)));
+        OAuth2TokenValidator<Jwt> audienceValidator = jwt ->
+                jwt.getAudience() != null && jwt.getAudience().contains("document-vault-lab")
+                        ? OAuth2TokenValidatorResult.success()
+                        : OAuth2TokenValidatorResult.failure(
+                                new OAuth2Error("invalid_token", "Audiencia incorrecta", null));
+        decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(
+                new JwtTimestampValidator(Duration.ZERO),
+                new JwtIssuerValidator("document-vault-lab"),
+                audienceValidator));
         return decoder;
     }
 

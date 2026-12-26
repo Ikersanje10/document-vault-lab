@@ -1,6 +1,7 @@
 const loginContainer = document.getElementById("login-container");
 const documentsContainer = document.getElementById("documents-container");
 const loginForm = document.getElementById("login-form");
+const googleLoginButton = document.getElementById("google-login");
 const logoutButton = document.getElementById("logout");
 const message = document.getElementById("message");
 const documentsList = document.getElementById("documents");
@@ -147,6 +148,10 @@ loginForm.addEventListener("submit", async (event) => {
     } finally {
         button.disabled = false;
     }
+});
+
+googleLoginButton.addEventListener("click", () => {
+    window.location.assign(`${api}/oauth2/authorization/google`);
 });
 
 logoutButton.addEventListener("click", async () => {
